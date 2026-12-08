@@ -31,4 +31,10 @@ export const navigationNodes: NodeItem[] = [
     detail: 'My selected work',
     href: '/projects'
   },
+  {
+    id: 'cv',
+    label: 'CV',
+    detail: 'My curriculum vitae',
+    href: '/cv'
+  },
 ]

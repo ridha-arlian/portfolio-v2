@@ -213,6 +213,101 @@
     border-bottom: 1px solid var(--color-line);
     padding: 1.5rem 0;
   }
+
+  /* CV document — mirrors the source DOCX (Legal 8.5 × 14 in, Arial 10pt). */
+  .cv-sheet {
+    width: 100%;
+    max-width: 8.5in;
+    min-height: 14in;
+    margin-inline: auto;
+    padding: 1.5cm 1cm 1cm;
+    background-color: #ffffff;
+    color: #000000;
+    font-family: 'Arial', 'Helvetica Neue', sans-serif;
+    font-size: 10pt;
+    line-height: 1.2;
+    text-align: left;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 8%), 0 18px 48px rgb(0 0 0 / 12%);
+  }
+
+  .cv-sheet p,
+  .cv-sheet h1,
+  .cv-sheet h2,
+  .cv-sheet ul {
+    margin: 0;
+  }
+
+  .cv-name {
+    text-align: center;
+    font-size: 16pt;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  .cv-contact {
+    margin-top: 6pt;
+    text-align: center;
+  }
+
+  .cv-links {
+    text-align: center;
+  }
+
+  .cv-links a,
+  .cv-contact a {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .cv-links a:hover,
+  .cv-contact a:hover {
+    opacity: 0.6;
+  }
+
+  .cv-section {
+    margin-top: 16pt;
+  }
+
+  .cv-section-title {
+    font-size: 10pt;
+    font-weight: 700;
+    line-height: 1.2;
+    padding-bottom: 1pt;
+    border-bottom: 0.5pt solid #000000;
+  }
+
+  .cv-item {
+    margin-top: 6pt;
+  }
+
+  .cv-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+  }
+
+  .cv-line > span:last-child {
+    white-space: nowrap;
+    text-align: right;
+  }
+
+  .cv-meta {
+    font-style: italic;
+  }
+
+  .cv-sheet .cv-para {
+    margin-top: 6pt;
+    text-align: justify;
+  }
+
+  .cv-sheet .cv-bullets {
+    margin-top: 6pt;
+    padding-left: 0.6cm;
+    list-style: disc;
+    text-align: justify;
+  }
 }
 
 @layer utilities {
@@ -252,5 +347,59 @@
   html,
   body {
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+  }
+}
+
+@media (max-width: 640px) {
+  .cv-line {
+    flex-wrap: wrap;
+  }
+
+  .cv-line > span:last-child {
+    margin-left: auto;
+  }
+}
+
+@media print {
+  @page {
+    size: 8.5in 14in;
+    margin: 0;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  main:has(.cv-sheet) {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .layout-header,
+  .layout-footer,
+  .cv-controls {
+    display: none !important;
+  }
+
+  .cv-scroll {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    padding: 0 !important;
+  }
+
+  .cv-sheet {
+    width: 8.5in !important;
+    max-width: none !important;
+    min-height: 14in !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }
