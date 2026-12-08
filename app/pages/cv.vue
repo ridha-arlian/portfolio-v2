@@ -1,8 +1,9 @@
 <script setup lang="ts">
   import { Button } from '@/components/ui/button'
-  import { Download } from '@lucide/vue'
+  import { Download, Minus, Plus } from '@lucide/vue'
+  import { cvContent } from '@/data/cv'
 
-  const { t, tm } = useI18n()
+  const { t, locale } = useI18n()
 
   const seoTitle = computed(() => t('seo.cv.title'))
   const seoDescription = computed(() => t('seo.cv.description'))
@@ -14,6 +15,8 @@
     ogDescription: seoDescription,
   })
 
+  const content = computed(() => cvContent[locale.value === 'id' ? 'id' : 'en'])
+
   const email = 'ridhaarlianalhaqie@gmail.com'
   const phonePlaceholder = '+62 851-••••-••••'
 
@@ -23,53 +26,100 @@
     { label: 'github.com/ridha-arlian', href: 'https://github.com/ridha-arlian' },
   ]
 
-  // `tm` is only used to count entries: message values may be compiled into
-  // functions at runtime, so every rendered string goes through `t`.
-  function countOf(path: string) {
-    const value = tm(path)
-    return Array.isArray(value) ? value.length : 0
+  // The download is the real, already-blurred PDF checked into `public/cv/`.
+  const pdfHref = computed(() =>
+    locale.value === 'id' ? '/cv/ridhaarlianalhaqie-cv-id.pdf' : '/cv/ridhaarlianalhaqie-cv-en.pdf',
+  )
+  const pdfName = computed(() =>
+    locale.value === 'id' ? 'ridhaarlianalhaqie - cv - id.pdf' : 'ridhaarlianalhaqie - cv - en.pdf',
+  )
+
+  // Viewer zoom: the sheet keeps its real 10pt layout and is only scaled, the
+  // same way a PDF viewer zooms a page. Default stays at 100%.
+  const SHEET_PX = 8.5 * 96
+  const ZOOM_MIN = 0.4
+  const ZOOM_MAX = 2
+  const zoomSteps = [ZOOM_MIN, 0.5, 0.75, 1, 1.25, 1.5, ZOOM_MAX]
+
+  const scrollEl = ref<HTMLElement | null>(null)
+  const zoom = ref(1)
+
+  const zoomLabel = computed(() => `${Math.round(zoom.value * 100)}%`)
+  const canZoomOut = computed(() => zoom.value > ZOOM_MIN)
+  const canZoomIn = computed(() => zoom.value < ZOOM_MAX)
+
+  function zoomIn() {
+    const next = zoomSteps.find((step) => step > zoom.value + 0.001)
+    if (next) zoom.value = next
   }
 
-  const educationCount = computed(() => countOf('cv.education.items'))
-  const experienceCount = computed(() => countOf('cv.experience.items'))
-  const projectCount = computed(() => countOf('cv.projects.items'))
-  const skillCount = computed(() => countOf('cv.skills.groups'))
-  const organizationCount = computed(() => countOf('cv.organizations.items'))
-  const certificateCount = computed(() => countOf('cv.certificates.items'))
-
-  function itemBullets(section: string, index: number) {
-    return countOf(`cv.${section}.items[${index}].bullets`)
+  function zoomOut() {
+    const previous = [...zoomSteps].reverse().find((step) => step < zoom.value - 0.001)
+    if (previous) zoom.value = previous
   }
 
-  // v-for over numbers is 1-based; translations are 0-based.
-  function key(path: string, index: number) {
-    return `${path}[${index}]`
+  function fitToWidth() {
+    const container = scrollEl.value
+    if (!container) return
+    const ratio = container.clientWidth / SHEET_PX
+    zoom.value = Math.min(1, Math.round(ratio * 1000) / 1000)
   }
 
   function displayLink(link: string) {
     return link.replace(/^https?:\/\//, '').replace(/\/$/, '')
-  }
-
-  function printCv() {
-    if (import.meta.client) {
-      window.print()
-    }
   }
 </script>
 
 <template>
   <NuxtLayout>
     <section class="flex-1 min-h-0 flex flex-col pt-4 sm:pt-6">
-      <div class="cv-controls flex items-center justify-between gap-3 pb-3 font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:text-xs">
-        <span>{{ $t('cv.paperLabel') }}</span>
-        <Button variant="ghost" size="sm" class="nav-button inline-flex items-center gap-2" @click="printCv">
-          <Download class="size-3.5" />
-          {{ $t('cv.download') }}
+      <div class="cv-controls flex flex-wrap items-center justify-between gap-2 pb-3 font-mono text-[10px] uppercase tracking-wider text-muted-foreground sm:gap-3 sm:text-xs">
+        <span class="hidden sm:inline">{{ content.ui.paperLabel }}</span>
+
+        <div class="flex items-center">
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            :disabled="!canZoomOut"
+            :aria-label="content.ui.zoomOut"
+            :title="content.ui.zoomOut"
+            @click="zoomOut"
+          >
+            <Minus class="size-3" />
+          </Button>
+          <span class="w-10 text-center tabular-nums">{{ zoomLabel }}</span>
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            :disabled="!canZoomIn"
+            :aria-label="content.ui.zoomIn"
+            :title="content.ui.zoomIn"
+            @click="zoomIn"
+          >
+            <Plus class="size-3" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="xs"
+            class="ml-1 uppercase"
+            :aria-label="content.ui.fit"
+            :title="content.ui.fit"
+            @click="fitToWidth"
+          >
+            FIT
+          </Button>
+        </div>
+
+        <Button as-child variant="ghost" size="sm" class="nav-button inline-flex items-center gap-2">
+          <a :href="pdfHref" :download="pdfName">
+            <Download class="size-3.5" />
+            {{ content.ui.download }}
+          </a>
         </Button>
       </div>
 
-      <div class="cv-scroll flex-1 min-h-0 overflow-auto pb-4 sm:pb-6">
-        <article class="cv-sheet">
+      <div ref="scrollEl" class="cv-scroll flex-1 min-h-0 overflow-auto pb-4 sm:pb-6">
+        <article class="cv-sheet" :style="{ zoom }">
           <header>
             <h1 class="cv-name">
               Ridha Arlian Alhaqie
@@ -79,9 +129,9 @@
               <a :href="`mailto:${email}`">{{ email }}</a>
               <span aria-hidden="true"> · </span>
               <span class="select-none blur-[4px]" aria-hidden="true">{{ phonePlaceholder }}</span>
-              <span class="sr-only">{{ $t('cv.contact.hiddenPhone') }}</span>
+              <span class="sr-only">{{ content.contact.hiddenPhone }}</span>
               <span aria-hidden="true"> · </span>
-              {{ $t('cv.contact.location') }}
+              {{ content.contact.location }}
             </p>
 
             <p class="cv-links">
@@ -94,45 +144,45 @@
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.summary.title') }}
+              {{ content.summary.title }}
             </h2>
             <p class="cv-para">
-              {{ $t('cv.summary.body') }}
+              {{ content.summary.body }}
             </p>
           </section>
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.education.title') }}
+              {{ content.education.title }}
             </h2>
-            <div v-for="entry in educationCount" :key="entry" class="cv-item">
+            <div v-for="(item, index) in content.education.items" :key="index" class="cv-item">
               <p class="cv-line">
-                <strong>{{ $t(key('cv.education.items', entry - 1) + '.degree') }}</strong>
-                <span>{{ $t(key('cv.education.items', entry - 1) + '.date') }}</span>
+                <strong>{{ item.degree }}</strong>
+                <span>{{ item.date }}</span>
               </p>
               <p class="cv-meta">
-                {{ $t(key('cv.education.items', entry - 1) + '.school') }}
+                {{ item.school }}
               </p>
-              <p>{{ $t(key('cv.education.items', entry - 1) + '.gpa') }}</p>
-              <p>{{ $t(key('cv.education.items', entry - 1) + '.thesis') }}</p>
+              <p>{{ item.gpa }}</p>
+              <p>{{ item.thesis }}</p>
             </div>
           </section>
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.experience.title') }}
+              {{ content.experience.title }}
             </h2>
-            <div v-for="entry in experienceCount" :key="entry" class="cv-item">
+            <div v-for="(item, index) in content.experience.items" :key="index" class="cv-item">
               <p class="cv-line">
-                <strong>{{ $t(key('cv.experience.items', entry - 1) + '.role') }}</strong>
-                <span>{{ $t(key('cv.experience.items', entry - 1) + '.date') }}</span>
+                <strong>{{ item.role }}</strong>
+                <span>{{ item.date }}</span>
               </p>
               <p class="cv-meta">
-                {{ $t(key('cv.experience.items', entry - 1) + '.company') }}
+                {{ item.company }}
               </p>
               <ul class="cv-bullets">
-                <li v-for="bullet in itemBullets('experience', entry - 1)" :key="bullet">
-                  {{ $t(key(`cv.experience.items[${entry - 1}].bullets`, bullet - 1)) }}
+                <li v-for="(bullet, bulletIndex) in item.bullets" :key="bulletIndex">
+                  {{ bullet }}
                 </li>
               </ul>
             </div>
@@ -140,30 +190,30 @@
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.projects.title') }}
+              {{ content.projects.title }}
             </h2>
-            <div v-for="entry in projectCount" :key="entry" class="cv-item">
+            <div v-for="(item, index) in content.projects.items" :key="index" class="cv-item">
               <p class="cv-line">
                 <span class="min-w-0">
-                  <strong>{{ $t(key('cv.projects.items', entry - 1) + '.name') }}</strong>
-                  <template v-if="$t(key('cv.projects.items', entry - 1) + '.link')">
+                  <strong>{{ item.name }}</strong>
+                  <template v-if="item.link">
                     <span aria-hidden="true"> · </span>
                     <a
-                      :href="$t(key('cv.projects.items', entry - 1) + '.link')"
+                      :href="item.link"
                       target="_blank"
                       rel="noopener noreferrer"
                       class="underline underline-offset-2 hover:opacity-60"
-                    >{{ displayLink($t(key('cv.projects.items', entry - 1) + '.link')) }}</a>
+                    >{{ displayLink(item.link) }}</a>
                   </template>
                 </span>
-                <span>{{ $t(key('cv.projects.items', entry - 1) + '.date') }}</span>
+                <span>{{ item.date }}</span>
               </p>
               <p class="cv-meta">
-                {{ $t(key('cv.projects.items', entry - 1) + '.stack') }}
+                {{ item.stack }}
               </p>
               <ul class="cv-bullets">
-                <li v-for="bullet in itemBullets('projects', entry - 1)" :key="bullet">
-                  {{ $t(key(`cv.projects.items[${entry - 1}].bullets`, bullet - 1)) }}
+                <li v-for="(bullet, bulletIndex) in item.bullets" :key="bulletIndex">
+                  {{ bullet }}
                 </li>
               </ul>
             </div>
@@ -171,29 +221,29 @@
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.skills.title') }}
+              {{ content.skills.title }}
             </h2>
-            <p v-for="group in skillCount" :key="group" class="cv-para">
-              <strong>{{ $t(key('cv.skills.groups', group - 1) + '.label') }}:</strong>
-              {{ $t(key('cv.skills.groups', group - 1) + '.items') }}
+            <p v-for="(group, index) in content.skills.groups" :key="index" class="cv-para">
+              <strong>{{ group.label }}:</strong>
+              {{ group.items }}
             </p>
           </section>
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.organizations.title') }}
+              {{ content.organizations.title }}
             </h2>
-            <div v-for="entry in organizationCount" :key="entry" class="cv-item">
+            <div v-for="(item, index) in content.organizations.items" :key="index" class="cv-item">
               <p class="cv-line">
-                <strong>{{ $t(key('cv.organizations.items', entry - 1) + '.role') }}</strong>
-                <span>{{ $t(key('cv.organizations.items', entry - 1) + '.date') }}</span>
+                <strong>{{ item.role }}</strong>
+                <span>{{ item.date }}</span>
               </p>
               <p class="cv-meta">
-                {{ $t(key('cv.organizations.items', entry - 1) + '.org') }}
+                {{ item.org }}
               </p>
               <ul class="cv-bullets">
-                <li v-for="bullet in itemBullets('organizations', entry - 1)" :key="bullet">
-                  {{ $t(key(`cv.organizations.items[${entry - 1}].bullets`, bullet - 1)) }}
+                <li v-for="(bullet, bulletIndex) in item.bullets" :key="bulletIndex">
+                  {{ bullet }}
                 </li>
               </ul>
             </div>
@@ -201,15 +251,15 @@
 
           <section class="cv-section">
             <h2 class="cv-section-title">
-              {{ $t('cv.certificates.title') }}
+              {{ content.certificates.title }}
             </h2>
-            <div v-for="entry in certificateCount" :key="entry" class="cv-item">
+            <div v-for="(item, index) in content.certificates.items" :key="index" class="cv-item">
               <p class="cv-line">
-                <strong>{{ $t(key('cv.certificates.items', entry - 1) + '.name') }}</strong>
-                <span>{{ $t(key('cv.certificates.items', entry - 1) + '.date') }}</span>
+                <strong>{{ item.name }}</strong>
+                <span>{{ item.date }}</span>
               </p>
               <p class="cv-meta">
-                {{ $t(key('cv.certificates.items', entry - 1) + '.issuer') }}
+                {{ item.issuer }}
               </p>
             </div>
           </section>
@@ -218,7 +268,7 @@
     </section>
 
     <template #footer-text>
-      {{ $t('cv.footer') }}
+      {{ content.ui.footer }}
     </template>
   </NuxtLayout>
 </template>
