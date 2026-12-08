@@ -215,7 +215,14 @@
   }
 
   /* CV document — mirrors the source DOCX (Legal 8.5 × 14 in, Arial 10pt). */
+  .cv-scroll {
+    /* Isolates the zoomed sheet from the page: without this the browser widens
+       the whole layout viewport once the sheet gets bigger than the screen. */
+    contain: layout paint;
+  }
+
   .cv-sheet {
+    zoom: var(--cv-zoom, 1);
     width: 8.5in;
     max-width: 8.5in;
     min-height: 14in;
@@ -386,6 +393,7 @@
     max-height: none !important;
     overflow: visible !important;
     padding: 0 !important;
+    contain: none !important;
   }
 
   .cv-sheet {

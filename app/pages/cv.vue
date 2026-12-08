@@ -35,35 +35,87 @@
   )
 
   // Viewer zoom: the sheet keeps its real 10pt layout and is only scaled, the
-  // same way a PDF viewer zooms a page. Default stays at 100%.
+  // same way a PDF viewer zooms a page. The page around it never moves: the
+  // scroller has `contain: layout paint` so a zoomed sheet cannot widen the
+  // browser's layout viewport (that is what used to let the whole page pinch).
   const SHEET_PX = 8.5 * 96
   const ZOOM_MIN = 0.4
   const ZOOM_MAX = 2
   const zoomSteps = [ZOOM_MIN, 0.5, 0.75, 1, 1.25, 1.5, ZOOM_MAX]
 
   const scrollEl = ref<HTMLElement | null>(null)
+  const sheetEl = ref<HTMLElement | null>(null)
   const zoom = ref(1)
+  let autoFit = true
 
   const zoomLabel = computed(() => `${Math.round(zoom.value * 100)}%`)
   const canZoomOut = computed(() => zoom.value > ZOOM_MIN)
   const canZoomIn = computed(() => zoom.value < ZOOM_MAX)
 
-  function zoomIn() {
-    const next = zoomSteps.find((step) => step > zoom.value + 0.001)
-    if (next) zoom.value = next
-  }
+  // The sheet is fitted before the first paint: without this it would render at
+  // 100% (816px) until hydration and visibly jump to fit afterwards.
+  useHead({
+    script: [
+      {
+        key: 'cv-fit',
+        tagPosition: 'head',
+        innerHTML:
+          "(function(){var w=document.documentElement.clientWidth;var p=w>=1024?64:w>=640?48:32;var z=Math.min(1,(Math.min(w,1280)-p)/816);if(z<1)document.documentElement.style.setProperty('--cv-zoom',String(Math.round(z*1000)/1000))})()",
+      },
+    ],
+  })
 
-  function zoomOut() {
-    const previous = [...zoomSteps].reverse().find((step) => step < zoom.value - 0.001)
-    if (previous) zoom.value = previous
-  }
-
-  function fitToWidth() {
+  function fitZoom() {
     const container = scrollEl.value
     if (!container) return
     const ratio = container.clientWidth / SHEET_PX
     zoom.value = Math.min(1, Math.round(ratio * 1000) / 1000)
   }
+
+  function zoomIn() {
+    autoFit = false
+    const next = zoomSteps.find((step) => step > zoom.value + 0.001)
+    if (next) zoom.value = next
+  }
+
+  function zoomOut() {
+    autoFit = false
+    const previous = [...zoomSteps].reverse().find((step) => step < zoom.value - 0.001)
+    if (previous) zoom.value = previous
+  }
+
+  function fitToWidth() {
+    autoFit = true
+    fitZoom()
+  }
+
+  function refitOnResize() {
+    if (autoFit) fitZoom()
+  }
+
+  // The CSS variable drives the sheet, so the pre-paint script and Vue share one
+  // value. On mount adopt whatever the script already chose.
+  watch(zoom, (value) => {
+    if (import.meta.client) {
+      document.documentElement.style.setProperty('--cv-zoom', String(value))
+    }
+  })
+
+  onMounted(() => {
+    const sheet = sheetEl.value
+    if (sheet) {
+      const current = Number.parseFloat(getComputedStyle(sheet).zoom)
+      if (Number.isFinite(current) && current > 0) {
+        zoom.value = Math.round(current * 1000) / 1000
+      }
+    }
+    window.addEventListener('resize', refitOnResize)
+  })
+
+  onBeforeUnmount(() => {
+    window.removeEventListener('resize', refitOnResize)
+    document.documentElement.style.removeProperty('--cv-zoom')
+  })
 
   function displayLink(link: string) {
     return link.replace(/^https?:\/\//, '').replace(/\/$/, '')
@@ -119,7 +171,7 @@
       </div>
 
       <div ref="scrollEl" class="cv-scroll flex-1 min-h-0 overflow-auto pb-4 sm:pb-6">
-        <article class="cv-sheet" :style="{ zoom }">
+        <article ref="sheetEl" class="cv-sheet">
           <header>
             <h1 class="cv-name">
               Ridha Arlian Alhaqie
