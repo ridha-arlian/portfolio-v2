@@ -68,7 +68,7 @@
         </Button>
       </div>
 
-      <div class="cv-scroll flex-1 min-h-0 overflow-y-auto pb-4 sm:pb-6">
+      <div class="cv-scroll flex-1 min-h-0 overflow-auto pb-4 sm:pb-6">
         <article class="cv-sheet">
           <header>
             <h1 class="cv-name">

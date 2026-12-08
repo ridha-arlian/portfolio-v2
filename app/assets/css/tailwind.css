@@ -216,7 +216,7 @@
 
   /* CV document — mirrors the source DOCX (Legal 8.5 × 14 in, Arial 10pt). */
   .cv-sheet {
-    width: 100%;
+    width: 8.5in;
     max-width: 8.5in;
     min-height: 14in;
     margin-inline: auto;
@@ -347,16 +347,6 @@
   html,
   body {
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
-  }
-}
-
-@media (max-width: 640px) {
-  .cv-line {
-    flex-wrap: wrap;
-  }
-
-  .cv-line > span:last-child {
-    margin-left: auto;
   }
 }
 
