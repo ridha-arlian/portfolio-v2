@@ -44,7 +44,6 @@
   const zoomSteps = [ZOOM_MIN, 0.5, 0.75, 1, 1.25, 1.5, ZOOM_MAX]
 
   const scrollEl = ref<HTMLElement | null>(null)
-  const sheetEl = ref<HTMLElement | null>(null)
   const zoom = ref(1)
   let autoFit = true
 
@@ -102,19 +101,14 @@
   })
 
   onMounted(() => {
-    const sheet = sheetEl.value
-    if (sheet) {
-      const current = Number.parseFloat(getComputedStyle(sheet).zoom)
-      if (Number.isFinite(current) && current > 0) {
-        zoom.value = Math.round(current * 1000) / 1000
-      }
-    }
+    // Fit on every mount: a client-side locale switch remounts the page and the
+    // pre-paint script does not run again.
+    fitZoom()
     window.addEventListener('resize', refitOnResize)
   })
 
   onBeforeUnmount(() => {
     window.removeEventListener('resize', refitOnResize)
-    document.documentElement.style.removeProperty('--cv-zoom')
   })
 
   function displayLink(link: string) {
@@ -171,7 +165,7 @@
       </div>
 
       <div ref="scrollEl" class="cv-scroll flex-1 min-h-0 overflow-auto pb-4 sm:pb-6">
-        <article ref="sheetEl" class="cv-sheet">
+        <article class="cv-sheet">
           <header>
             <h1 class="cv-name">
               Ridha Arlian Alhaqie
